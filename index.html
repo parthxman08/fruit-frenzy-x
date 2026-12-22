@@ -1,336 +1,648 @@
 
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>FRUIT FRENZY X | Parth Shivde</title>
+
 <style>
-*{box-sizing:border-box}
-body{
- margin:0;overflow:hidden;
- background:#090912;color:white;
- font-family:Arial,sans-serif;
- touch-action:none
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
 }
-canvas{width:100vw;height:100vh;display:block}
-#menu{
- position:fixed;inset:0;z-index:5;
- display:flex;align-items:center;
- justify-content:center;flex-direction:column;
- text-align:center;padding:20px;
- background:radial-gradient(circle,#26203c,#090912 75%);
+
+body {
+  background: #050510;
+  color: white;
+  font-family: Arial, sans-serif;
+  overflow: hidden;
+  touch-action: none;
 }
-h1{
- font-size:clamp(38px,9vw,76px);
- color:#ff4b42;
- text-shadow:0 0 12px #ff2525,0 0 35px #ff2525;
- margin:10px
+
+#game {
+  width: 100vw;
+  height: 100dvh;
+  display: block;
+  background:
+    radial-gradient(ellipse at center, #202047 0%, #080817 75%, #020208 100%);
 }
-.subtitle{
- color:#ffd45c;font-size:clamp(13px,3vw,20px);
- letter-spacing:4px;font-weight:bold
+
+.hud {
+  position: fixed;
+  top: 15px;
+  left: 0;
+  width: 100%;
+  display: flex;
+  justify-content: space-around;
+  z-index: 5;
+  pointer-events: none;
+  text-align: center;
 }
-button{
- background:linear-gradient(90deg,#ff3030,#ff8c21);
- border:0;border-radius:35px;
- padding:16px 45px;color:white;
- font-size:20px;font-weight:bold;
- cursor:pointer;box-shadow:0 0 25px #ff4b42;
- margin:20px
+
+.hud div {
+  background: #111125dd;
+  border: 1px solid #ff4c6a;
+  border-radius: 12px;
+  padding: 10px 20px;
+  box-shadow: 0 0 15px #ff245544;
 }
-.credit{
- color:#aaa;font-size:13px;
- letter-spacing:2px;margin-top:30px
+
+.hud small {
+  color: #aaa;
+  display: block;
+  font-size: 11px;
+  letter-spacing: 2px;
 }
-#hud{
- position:fixed;top:12px;left:15px;right:15px;
- pointer-events:none;display:flex;
- justify-content:space-between;
- font-weight:bold;font-size:19px;
- text-shadow:0 2px 8px black;
+
+.hud strong {
+  font-size: 23px;
+  color: #ffbd42;
 }
-#brand{
- position:fixed;bottom:8px;left:0;right:0;
- text-align:center;pointer-events:none;
- font-size:11px;letter-spacing:3px;
- color:#aaa;
+
+.brand {
+  position: fixed;
+  bottom: 13px;
+  width: 100%;
+  text-align: center;
+  color: #aaa;
+  font-size: 12px;
+  letter-spacing: 3px;
+  pointer-events: none;
 }
+
+.screen {
+  position: fixed;
+  inset: 0;
+  background: #050510eF;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10;
+  text-align: center;
+  padding: 20px;
+}
+
+.panel {
+  width: min(400px, 95vw);
+  padding: 35px 20px;
+  border: 2px solid #ff405e;
+  border-radius: 25px;
+  background: linear-gradient(145deg, #191932, #080812);
+  box-shadow: 0 0 40px #ff244466;
+}
+
+h1 {
+  font-size: clamp(30px, 8vw, 48px);
+  color: #ff4c60;
+  text-shadow: 0 0 20px #ff263e;
+  margin-bottom: 20px;
+}
+
+.panel p {
+  margin: 12px 0;
+  color: #ddd;
+  line-height: 1.5;
+}
+
+button {
+  border: none;
+  border-radius: 35px;
+  padding: 15px 35px;
+  background: linear-gradient(90deg, #ff244e, #ffae24);
+  color: white;
+  font-size: 18px;
+  font-weight: bold;
+  cursor: pointer;
+  margin-top: 22px;
+  box-shadow: 0 0 20px #ff503b88;
+}
+
+button:active {
+  transform: scale(.95);
+}
+
+.hidden {
+  display: none !important;
+}
+
+#message {
+  color: #ffbd42;
+  font-size: 20px;
+  font-weight: bold;
+}
+
 </style>
 </head>
+
 <body>
-
-<div id="menu">
- <h1>FRUIT FRENZY X</h1>
- <div class="subtitle">SLASH • SMASH • SURVIVE</div>
- <p>🍉 Slice fruits. Avoid bombs. Beat your high score.</p>
- <p style="color:#ffcc55">Drag your mouse or finger to slice!</p>
- <button onclick="startGame()">PLAY NOW</button>
- <div class="credit">MADE BY PARTH SHIVDE</div>
-</div>
-
-<div id="hud">
- <div id="score">SCORE: 0</div>
- <div id="lives">❤️❤️❤️</div>
- <div id="timer">60</div>
-</div>
-<div id="brand">MADE BY PARTH SHIVDE</div>
 
 <canvas id="game"></canvas>
 
+<div class="hud">
+  <div>
+    <small>SCORE</small>
+    <strong id="score">0</strong>
+  </div>
+  <div>
+    <small>BEST SCORE</small>
+    <strong id="best">0</strong>
+  </div>
+</div>
+
+<div class="brand">MADE BY PARTH SHIVDE</div>
+
+<div class="screen" id="startScreen">
+  <div class="panel">
+    <h1>FRUIT FRENZY X</h1>
+    <p>⚔️ SLICE THE FRUITS!</p>
+    <p>🍉 Avoid the bombs!</p>
+    <p>💥 Cutting a bomb ends the game.</p>
+    <p>♾️ No time limit. Play endlessly!</p>
+    <button id="startBtn">START GAME</button>
+    <p style="font-size:12px;margin-top:22px">
+      MADE BY PARTH SHIVDE
+    </p>
+  </div>
+</div>
+
+<div class="screen hidden" id="gameOver">
+  <div class="panel">
+    <h1>GAME OVER!</h1>
+    <p id="message">💥 BOOM!</p>
+    <p>YOUR SCORE</p>
+    <h1 id="finalScore">0</h1>
+    <p id="bestMessage">BEST SCORE: 0</p>
+    <button id="restartBtn">PLAY AGAIN</button>
+    <p style="font-size:12px;margin-top:25px">
+      MADE BY PARTH SHIVDE
+    </p>
+  </div>
+</div>
+
 <script>
-const canvas=document.getElementById("game");
-const ctx=canvas.getContext("2d");
-const menu=document.getElementById("menu");
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
 
-let W,H,score=0,lives=3,time=60;
-let fruits=[],particles=[],blade=[];
-let playing=false,lastSpawn=0,lastTime=0;
-let pointerDown=false;
-let highScore=0;
+let W, H;
+let score = 0;
+let best = Number(localStorage.getItem("ffxBest") || 0);
 
-const types=[
- {emoji:"🍎",dark:false},
- {emoji:"🍉",dark:false},
- {emoji:"🍊",dark:false},
- {emoji:"🍌",dark:false},
- {emoji:"🍍",dark:false},
- {emoji:"🥝",dark:true},
- {emoji:"🍇",dark:true},
- {emoji:"🫐",dark:true}
-];
+let objects = [];
+let particles = [];
+let blade = [];
+let running = false;
+let pointerDown = false;
+let lastSpawn = 0;
+let spawnDelay = 950;
+let animationId = 0;
+let shake = 0;
 
-function resize(){
- W=canvas.width=window.innerWidth;
- H=canvas.height=window.innerHeight;
+document.getElementById("best").textContent = best;
+
+function resize() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  W = window.innerWidth;
+  H = window.innerHeight;
+  canvas.width = W * dpr;
+  canvas.height = H * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
-window.addEventListener("resize",resize);
+
+window.addEventListener("resize", resize);
 resize();
 
-function startGame(){
- score=0;lives=3;time=60;
- fruits=[];particles=[];blade=[];
- playing=true;pointerDown=false;
- lastSpawn=performance.now();
- lastTime=performance.now();
- menu.style.display="none";
- requestAnimationFrame(loop);
+// AUDIO SYSTEM
+
+let audioCtx;
+
+function initAudio() {
+  if (!audioCtx) {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  }
+  if (audioCtx.state === "suspended") {
+    audioCtx.resume();
+  }
 }
 
-function spawn(){
- let isBomb=Math.random()<0.15;
- let type=types[Math.floor(Math.random()*types.length)];
+function tone(freq, duration, type = "sine", volume = 0.12, endFreq = freq) {
+  if (!audioCtx) return;
 
- fruits.push({
- x:70+Math.random()*(W-140),
- y:H+50,
- vx:(Math.random()-.5)*5,
- vy:-(12+Math.random()*5),
- size:38,
- gravity:.24,
- emoji:isBomb?"💣":type.emoji,
- dark:!isBomb&&type.dark,
- isBomb,
- rotation:0,
- sliced:false
- });
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+  osc.frequency.exponentialRampToValueAtTime(
+    Math.max(1, endFreq),
+    audioCtx.currentTime + duration
+  );
+
+  gain.gain.setValueAtTime(volume, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(
+    0.001,
+    audioCtx.currentTime + duration
+  );
+
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+
+  osc.start();
+  osc.stop(audioCtx.currentTime + duration);
 }
 
-function background(){
- let g=ctx.createLinearGradient(0,0,W,H);
- g.addColorStop(0,"#090912");
- g.addColorStop(.5,"#191127");
- g.addColorStop(1,"#090912");
- ctx.fillStyle=g;
- ctx.fillRect(0,0,W,H);
+function knifeSound() {
+  if (!audioCtx) return;
 
- // Neon decorations
- for(let i=0;i<30;i++){
-  let x=(i*173)%W;
-  let y=(i*97)%H;
-  ctx.fillStyle="#ff365015";
-  ctx.beginPath();
-  ctx.arc(x,y,2,0,Math.PI*2);
-  ctx.fill();
- }
+  const buffer = audioCtx.createBuffer(
+    1, audioCtx.sampleRate * 0.09, audioCtx.sampleRate
+  );
+
+  const data = buffer.getChannelData(0);
+
+  for (let i = 0; i < data.length; i++) {
+    data[i] = (Math.random() * 2 - 1) *
+      (1 - i / data.length);
+  }
+
+  const source = audioCtx.createBufferSource();
+  const filter = audioCtx.createBiquadFilter();
+  const gain = audioCtx.createGain();
+
+  source.buffer = buffer;
+  filter.type = "highpass";
+  filter.frequency.value = 1500;
+  gain.gain.value = 0.13;
+
+  source.connect(filter);
+  filter.connect(gain);
+  gain.connect(audioCtx.destination);
+
+  source.start();
 }
 
-function splash(x,y){
- for(let i=0;i<22;i++){
-  let a=Math.random()*Math.PI*2;
-  let s=2+Math.random()*7;
-  particles.push({
-   x,y,vx:Math.cos(a)*s,
-   vy:Math.sin(a)*s,
-   life:35,
-   color:["#ff3939","#ffb52d","#ffeb66","#bb50ff"][i%4]
+function fruitSound() {
+  tone(650, 0.12, "sine", 0.13, 950);
+}
+
+function boomSound() {
+  tone(100, 0.8, "sawtooth", 0.35, 28);
+  tone(55, 0.9, "sine", 0.35, 22);
+}
+
+// GAME OBJECTS
+
+const fruits = [
+  { emoji: "🍉", color: "#ed2451" },
+  { emoji: "🍊", color: "#ff8c20" },
+  { emoji: "🍎", color: "#b20b35" },
+  { emoji: "🍇", color: "#571080" },
+  { emoji: "🍍", color: "#d4a000" },
+  { emoji: "🥝", color: "#5c9e25" },
+  { emoji: "🍓", color: "#b50938" },
+  { emoji: "🥥", color: "#795333" }
+];
+
+function spawn() {
+  const isBomb = Math.random() < 0.17;
+  const x = 55 + Math.random() * (W - 110);
+
+  objects.push({
+    x,
+    y: H + 40,
+    vx: (Math.random() - 0.5) * 4,
+    vy: -(10 + Math.random() * 3),
+    gravity: 0.19,
+    radius: isBomb ? 25 : 28,
+    isBomb,
+    fruit: fruits[Math.floor(Math.random() * fruits.length)],
+    rotation: Math.random() * 6,
+    rotationSpeed: (Math.random() - 0.5) * 0.09
   });
- }
 }
 
-function updateParticles(dt){
- for(let i=particles.length-1;i>=0;i--){
-  let p=particles[i];
-  p.x+=p.vx*dt;
-  p.y+=p.vy*dt;
-  p.vy+=.15*dt;
-  p.life-=dt;
-  ctx.globalAlpha=Math.max(0,p.life/35);
-  ctx.fillStyle=p.color;
-  ctx.beginPath();
-  ctx.arc(p.x,p.y,5,0,Math.PI*2);
-  ctx.fill();
-  ctx.globalAlpha=1;
-  if(p.life<=0)particles.splice(i,1);
- }
-}
+function createParticles(x, y, color, amount = 12) {
+  for (let i = 0; i < amount; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const speed = 2 + Math.random() * 6;
 
-function distance(px,py,x1,y1,x2,y2){
- let dx=x2-x1,dy=y2-y1;
- let len=dx*dx+dy*dy;
- let t=len?((px-x1)*dx+(py-y1)*dy)/len:0;
- t=Math.max(0,Math.min(1,t));
- return Math.hypot(px-x1-t*dx,py-y1-t*dy);
-}
-
-function sliced(f){
- for(let i=1;i<blade.length;i++){
-  if(distance(f.x,f.y,
-    blade[i-1].x,blade[i-1].y,
-    blade[i].x,blade[i].y)<f.size+15)return true;
- }
- return false;
-}
-
-function updateFruits(dt){
- for(let i=fruits.length-1;i>=0;i--){
-  let f=fruits[i];
-  f.x+=f.vx*dt;
-  f.y+=f.vy*dt;
-  f.vy+=f.gravity*dt;
-  f.rotation+=.04*dt;
-
-  if(!f.sliced&&sliced(f)){
-   f.sliced=true;
-   if(f.isBomb){
-    lives--;
-    splash(f.x,f.y);
-   }else{
-    score+=10;
-    splash(f.x,f.y);
-   }
+    particles.push({
+      x, y,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      life: 1,
+      color,
+      size: 3 + Math.random() * 6
+    });
   }
+}
 
+function drawObject(o) {
   ctx.save();
-  ctx.translate(f.x,f.y);
-  ctx.rotate(f.rotation);
-  ctx.font=(f.size*2)+"px Arial";
-  ctx.textAlign="center";
-  ctx.textBaseline="middle";
+  ctx.translate(o.x, o.y);
+  ctx.rotate(o.rotation);
 
-  if(f.dark){
-   ctx.filter="brightness(.55) saturate(.9)";
-   ctx.shadowBlur=22;
-   ctx.shadowColor="#9d4cff";
-  }else{
-   ctx.filter="none";
-   ctx.shadowBlur=12;
-   ctx.shadowColor="#ffae35";
+  if (o.isBomb) {
+    // Dark cartoon bomb
+
+    const g = ctx.createRadialGradient(
+      -8, -9, 2, 0, 0, o.radius
+    );
+
+    g.addColorStop(0, "#666");
+    g.addColorStop(0.35, "#25252e");
+    g.addColorStop(1, "#030306");
+
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(0, 0, o.radius, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = "#888";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.fillStyle = "#ff4c20";
+    ctx.fillRect(-6, -o.radius - 8, 12, 10);
+
+    ctx.strokeStyle = "#ffb72d";
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(0, -o.radius - 8);
+    ctx.quadraticCurveTo(10, -o.radius - 24, 18, -o.radius - 17);
+    ctx.stroke();
+
+    ctx.fillStyle = "#fff";
+    ctx.font = "23px Arial";
+    ctx.textAlign = "center";
+    ctx.fillText("💣", 0, 9);
+
+    ctx.fillStyle = "#ff4c20";
+    ctx.shadowBlur = 15;
+    ctx.shadowColor = "#ff3100";
+    ctx.beginPath();
+    ctx.arc(18, -o.radius - 17, 4, 0, Math.PI * 2);
+    ctx.fill();
+  } else {
+    // Dark fruit body
+
+    const g = ctx.createRadialGradient(
+      -10, -12, 2, 0, 0, o.radius
+    );
+
+    g.addColorStop(0, o.fruit.color);
+    g.addColorStop(0.7, "#210d22");
+    g.addColorStop(1, "#08060c");
+
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(0, 0, o.radius, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = o.fruit.color;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.font = "38px Arial";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(o.fruit.emoji, 0, 0);
   }
 
-  ctx.fillText(f.emoji,0,0);
   ctx.restore();
-  ctx.filter="none";
+}
 
-  if(f.y>H+100||f.sliced){
-   if(!f.isBomb&&!f.sliced&&f.y>H+100)lives--;
-   fruits.splice(i,1);
+function drawBlade() {
+  if (blade.length < 2) return;
+
+  for (let i = 1; i < blade.length; i++) {
+    const a = blade[i - 1];
+    const b = blade[i];
+
+    ctx.beginPath();
+    ctx.moveTo(a.x, a.y);
+    ctx.lineTo(b.x, b.y);
+
+    ctx.lineWidth = 5 + i * 0.4;
+    ctx.lineCap = "round";
+    ctx.strokeStyle = `rgba(120,230,255,${i / blade.length})`;
+    ctx.shadowBlur = 15;
+    ctx.shadowColor = "#00ddff";
+    ctx.stroke();
   }
- }
+
+  ctx.shadowBlur = 0;
 }
 
-function drawBlade(){
- if(blade.length<2)return;
- ctx.beginPath();
- ctx.moveTo(blade[0].x,blade[0].y);
- for(let p of blade)ctx.lineTo(p.x,p.y);
- ctx.strokeStyle="#ffffff";
- ctx.lineWidth=5;
- ctx.lineCap="round";
- ctx.shadowBlur=25;
- ctx.shadowColor="#00eaff";
- ctx.stroke();
- ctx.shadowBlur=0;
+function distanceToSegment(px, py, a, b) {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
 
- let p=blade[blade.length-1];
- ctx.font="30px Arial";
- ctx.fillText("🔪",p.x,p.y);
+  const length = dx * dx + dy * dy;
+
+  if (!length) return Math.hypot(px - a.x, py - a.y);
+
+  const t = Math.max(0, Math.min(1,
+    ((px - a.x) * dx + (py - a.y) * dy) / length
+  ));
+
+  const x = a.x + t * dx;
+  const y = a.y + t * dy;
+
+  return Math.hypot(px - x, py - y);
 }
 
-function loop(now){
- if(!playing)return;
- let dt=Math.min((now-lastTime)/16.67,2);
- lastTime=now;
- time-=dt/60;
+function updateBlade(x, y) {
+  if (!running || !pointerDown) return;
 
- background();
+  blade.push({ x, y });
 
- if(now-lastSpawn>Math.max(350,850-score*1.5)){
-  spawn();
-  if(Math.random()<.3)spawn();
-  lastSpawn=now;
- }
+  if (blade.length > 10) blade.shift();
 
- updateFruits(dt);
- updateParticles(dt);
- drawBlade();
+  if (blade.length > 1) {
+    const a = blade[blade.length - 2];
+    const b = blade[blade.length - 1];
 
- document.getElementById("score").textContent="SCORE: "+score;
- document.getElementById("lives").textContent="❤️".repeat(Math.max(0,lives));
- document.getElementById("timer").textContent="TIME: "+Math.ceil(time);
+    if (Math.hypot(b.x - a.x, b.y - a.y) > 4) {
+      knifeSound();
+    }
 
- if(blade.length>0)blade.shift();
+    for (let i = objects.length - 1; i >= 0; i--) {
+      const o = objects[i];
 
- if(lives<=0||time<=0){
-  endGame();return;
- }
- requestAnimationFrame(loop);
+      if (distanceToSegment(o.x, o.y, a, b) < o.radius + 9) {
+        if (o.isBomb) {
+          createParticles(o.x, o.y, "#ff4b12", 45);
+          createParticles(o.x, o.y, "#ffb52d", 30);
+          shake = 25;
+          boomSound();
+          endGame();
+          return;
+        }
+
+        score += 10;
+        document.getElementById("score").textContent = score;
+
+        createParticles(o.x, o.y, o.fruit.color, 18);
+        fruitSound();
+
+        objects.splice(i, 1);
+      }
+    }
+  }
 }
 
-function endGame(){
- playing=false;
- pointerDown=false;
- highScore=Math.max(highScore,score);
- menu.style.display="flex";
- menu.innerHTML=`
- <h1>GAME OVER!</h1>
- <h2>🏆 SCORE: ${score}</h2>
- <h3>BEST SCORE: ${highScore}</h3>
- <p>YOU SURVIVED THE FRUIT CHAOS!</p>
- <button onclick="startGame()">PLAY AGAIN</button>
- <div class="credit">MADE BY PARTH SHIVDE</div>
- `;
+// INPUT CONTROLS
+
+function getPosition(e) {
+  const rect = canvas.getBoundingClientRect();
+  return {
+    x: e.clientX - rect.left,
+    y: e.clientY - rect.top
+  };
 }
 
-function move(e){
- let r=canvas.getBoundingClientRect();
- let x=(e.clientX-r.left)*W/r.width;
- let y=(e.clientY-r.top)*H/r.height;
- if(pointerDown&&playing){
-  blade.push({x,y});
-  if(blade.length>9)blade.shift();
- }else blade=[];
-}
+canvas.addEventListener("pointerdown", e => {
+  if (!running) return;
 
-canvas.addEventListener("pointerdown",e=>{
- pointerDown=true;
- blade=[];
- move(e);
+  pointerDown = true;
+  blade = [getPosition(e)];
+  canvas.setPointerCapture(e.pointerId);
 });
-canvas.addEventListener("pointermove",move);
-window.addEventListener("pointerup",()=>{
- pointerDown=false;
+
+canvas.addEventListener("pointermove", e => {
+  if (!pointerDown) return;
+
+  const p = getPosition(e);
+  updateBlade(p.x, p.y);
 });
+
+function releasePointer() {
+  pointerDown = false;
+  blade = [];
+}
+
+canvas.addEventListener("pointerup", releasePointer);
+canvas.addEventListener("pointercancel", releasePointer);
+canvas.addEventListener("contextmenu", e => e.preventDefault());
+
+// MAIN GAME LOOP
+
+function loop(timestamp) {
+  if (!running) return;
+
+  ctx.clearRect(0, 0, W, H);
+
+  // Background stars
+  for (let i = 0; i < 30; i++) {
+    const x = (i * 137) % W;
+    const y = (i * 83) % H;
+
+    ctx.fillStyle = "rgba(255,255,255,0.13)";
+    ctx.fillRect(x, y, 2, 2);
+  }
+
+  if (timestamp - lastSpawn > spawnDelay) {
+    spawn();
+
+    if (Math.random() > 0.65) spawn();
+
+    lastSpawn = timestamp;
+  }
+
+  if (shake > 0) {
+    ctx.save();
+    ctx.translate(
+      (Math.random() - 0.5) * shake,
+      (Math.random() - 0.5) * shake
+    );
+    shake *= 0.88;
+  }
+
+  for (let i = objects.length - 1; i >= 0; i--) {
+    const o = objects[i];
+
+    o.x += o.vx;
+    o.y += o.vy;
+    o.vy += o.gravity;
+    o.rotation += o.rotationSpeed;
+
+    drawObject(o);
+
+    if (o.y > H + 100) {
+      objects.splice(i, 1);
+    }
+  }
+
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+
+    p.x += p.vx;
+    p.y += p.vy;
+    p.vy += 0.12;
+    p.life -= 0.025;
+
+    ctx.globalAlpha = Math.max(0, p.life);
+    ctx.fillStyle = p.color;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+
+    if (p.life <= 0) particles.splice(i, 1);
+  }
+
+  if (shake > 0.5) ctx.restore();
+
+  drawBlade();
+
+  animationId = requestAnimationFrame(loop);
+}
+
+// START AND END
+
+function startGame() {
+  initAudio();
+
+  cancelAnimationFrame(animationId);
+
+  score = 0;
+  objects = [];
+  particles = [];
+  blade = [];
+  shake = 0;
+
+  document.getElementById("score").textContent = "0";
+  document.getElementById("startScreen").classList.add("hidden");
+  document.getElementById("gameOver").classList.add("hidden");
+
+  running = true;
+  pointerDown = false;
+  lastSpawn = performance.now();
+
+  animationId = requestAnimationFrame(loop);
+}
+
+function endGame() {
+  running = false;
+  pointerDown = false;
+
+  if (score > best) {
+    best = score;
+    localStorage.setItem("ffxBest", best);
+  }
+
+  document.getElementById("best").textContent = best;
+  document.getElementById("finalScore").textContent = score;
+  document.getElementById("bestMessage").textContent =
+    "BEST SCORE: " + best;
+
+  document.getElementById("gameOver").classList.remove("hidden");
+}
+
+document.getElementById("startBtn").addEventListener("click", startGame);
+document.getElementById("restartBtn").addEventListener("click", startGame);
 
 </script>
 </body>
