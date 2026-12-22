@@ -1,0 +1,337 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FRUIT FRENZY X | Parth Shivde</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;overflow:hidden;
+ background:#090912;color:white;
+ font-family:Arial,sans-serif;
+ touch-action:none
+}
+canvas{width:100vw;height:100vh;display:block}
+#menu{
+ position:fixed;inset:0;z-index:5;
+ display:flex;align-items:center;
+ justify-content:center;flex-direction:column;
+ text-align:center;padding:20px;
+ background:radial-gradient(circle,#26203c,#090912 75%);
+}
+h1{
+ font-size:clamp(38px,9vw,76px);
+ color:#ff4b42;
+ text-shadow:0 0 12px #ff2525,0 0 35px #ff2525;
+ margin:10px
+}
+.subtitle{
+ color:#ffd45c;font-size:clamp(13px,3vw,20px);
+ letter-spacing:4px;font-weight:bold
+}
+button{
+ background:linear-gradient(90deg,#ff3030,#ff8c21);
+ border:0;border-radius:35px;
+ padding:16px 45px;color:white;
+ font-size:20px;font-weight:bold;
+ cursor:pointer;box-shadow:0 0 25px #ff4b42;
+ margin:20px
+}
+.credit{
+ color:#aaa;font-size:13px;
+ letter-spacing:2px;margin-top:30px
+}
+#hud{
+ position:fixed;top:12px;left:15px;right:15px;
+ pointer-events:none;display:flex;
+ justify-content:space-between;
+ font-weight:bold;font-size:19px;
+ text-shadow:0 2px 8px black;
+}
+#brand{
+ position:fixed;bottom:8px;left:0;right:0;
+ text-align:center;pointer-events:none;
+ font-size:11px;letter-spacing:3px;
+ color:#aaa;
+}
+</style>
+</head>
+<body>
+
+<div id="menu">
+ <h1>FRUIT FRENZY X</h1>
+ <div class="subtitle">SLASH • SMASH • SURVIVE</div>
+ <p>🍉 Slice fruits. Avoid bombs. Beat your high score.</p>
+ <p style="color:#ffcc55">Drag your mouse or finger to slice!</p>
+ <button onclick="startGame()">PLAY NOW</button>
+ <div class="credit">MADE BY PARTH SHIVDE</div>
+</div>
+
+<div id="hud">
+ <div id="score">SCORE: 0</div>
+ <div id="lives">❤️❤️❤️</div>
+ <div id="timer">60</div>
+</div>
+<div id="brand">MADE BY PARTH SHIVDE</div>
+
+<canvas id="game"></canvas>
+
+<script>
+const canvas=document.getElementById("game");
+const ctx=canvas.getContext("2d");
+const menu=document.getElementById("menu");
+
+let W,H,score=0,lives=3,time=60;
+let fruits=[],particles=[],blade=[];
+let playing=false,lastSpawn=0,lastTime=0;
+let pointerDown=false;
+let highScore=0;
+
+const types=[
+ {emoji:"🍎",dark:false},
+ {emoji:"🍉",dark:false},
+ {emoji:"🍊",dark:false},
+ {emoji:"🍌",dark:false},
+ {emoji:"🍍",dark:false},
+ {emoji:"🥝",dark:true},
+ {emoji:"🍇",dark:true},
+ {emoji:"🫐",dark:true}
+];
+
+function resize(){
+ W=canvas.width=window.innerWidth;
+ H=canvas.height=window.innerHeight;
+}
+window.addEventListener("resize",resize);
+resize();
+
+function startGame(){
+ score=0;lives=3;time=60;
+ fruits=[];particles=[];blade=[];
+ playing=true;pointerDown=false;
+ lastSpawn=performance.now();
+ lastTime=performance.now();
+ menu.style.display="none";
+ requestAnimationFrame(loop);
+}
+
+function spawn(){
+ let isBomb=Math.random()<0.15;
+ let type=types[Math.floor(Math.random()*types.length)];
+
+ fruits.push({
+ x:70+Math.random()*(W-140),
+ y:H+50,
+ vx:(Math.random()-.5)*5,
+ vy:-(12+Math.random()*5),
+ size:38,
+ gravity:.24,
+ emoji:isBomb?"💣":type.emoji,
+ dark:!isBomb&&type.dark,
+ isBomb,
+ rotation:0,
+ sliced:false
+ });
+}
+
+function background(){
+ let g=ctx.createLinearGradient(0,0,W,H);
+ g.addColorStop(0,"#090912");
+ g.addColorStop(.5,"#191127");
+ g.addColorStop(1,"#090912");
+ ctx.fillStyle=g;
+ ctx.fillRect(0,0,W,H);
+
+ // Neon decorations
+ for(let i=0;i<30;i++){
+  let x=(i*173)%W;
+  let y=(i*97)%H;
+  ctx.fillStyle="#ff365015";
+  ctx.beginPath();
+  ctx.arc(x,y,2,0,Math.PI*2);
+  ctx.fill();
+ }
+}
+
+function splash(x,y){
+ for(let i=0;i<22;i++){
+  let a=Math.random()*Math.PI*2;
+  let s=2+Math.random()*7;
+  particles.push({
+   x,y,vx:Math.cos(a)*s,
+   vy:Math.sin(a)*s,
+   life:35,
+   color:["#ff3939","#ffb52d","#ffeb66","#bb50ff"][i%4]
+  });
+ }
+}
+
+function updateParticles(dt){
+ for(let i=particles.length-1;i>=0;i--){
+  let p=particles[i];
+  p.x+=p.vx*dt;
+  p.y+=p.vy*dt;
+  p.vy+=.15*dt;
+  p.life-=dt;
+  ctx.globalAlpha=Math.max(0,p.life/35);
+  ctx.fillStyle=p.color;
+  ctx.beginPath();
+  ctx.arc(p.x,p.y,5,0,Math.PI*2);
+  ctx.fill();
+  ctx.globalAlpha=1;
+  if(p.life<=0)particles.splice(i,1);
+ }
+}
+
+function distance(px,py,x1,y1,x2,y2){
+ let dx=x2-x1,dy=y2-y1;
+ let len=dx*dx+dy*dy;
+ let t=len?((px-x1)*dx+(py-y1)*dy)/len:0;
+ t=Math.max(0,Math.min(1,t));
+ return Math.hypot(px-x1-t*dx,py-y1-t*dy);
+}
+
+function sliced(f){
+ for(let i=1;i<blade.length;i++){
+  if(distance(f.x,f.y,
+    blade[i-1].x,blade[i-1].y,
+    blade[i].x,blade[i].y)<f.size+15)return true;
+ }
+ return false;
+}
+
+function updateFruits(dt){
+ for(let i=fruits.length-1;i>=0;i--){
+  let f=fruits[i];
+  f.x+=f.vx*dt;
+  f.y+=f.vy*dt;
+  f.vy+=f.gravity*dt;
+  f.rotation+=.04*dt;
+
+  if(!f.sliced&&sliced(f)){
+   f.sliced=true;
+   if(f.isBomb){
+    lives--;
+    splash(f.x,f.y);
+   }else{
+    score+=10;
+    splash(f.x,f.y);
+   }
+  }
+
+  ctx.save();
+  ctx.translate(f.x,f.y);
+  ctx.rotate(f.rotation);
+  ctx.font=(f.size*2)+"px Arial";
+  ctx.textAlign="center";
+  ctx.textBaseline="middle";
+
+  if(f.dark){
+   ctx.filter="brightness(.55) saturate(.9)";
+   ctx.shadowBlur=22;
+   ctx.shadowColor="#9d4cff";
+  }else{
+   ctx.filter="none";
+   ctx.shadowBlur=12;
+   ctx.shadowColor="#ffae35";
+  }
+
+  ctx.fillText(f.emoji,0,0);
+  ctx.restore();
+  ctx.filter="none";
+
+  if(f.y>H+100||f.sliced){
+   if(!f.isBomb&&!f.sliced&&f.y>H+100)lives--;
+   fruits.splice(i,1);
+  }
+ }
+}
+
+function drawBlade(){
+ if(blade.length<2)return;
+ ctx.beginPath();
+ ctx.moveTo(blade[0].x,blade[0].y);
+ for(let p of blade)ctx.lineTo(p.x,p.y);
+ ctx.strokeStyle="#ffffff";
+ ctx.lineWidth=5;
+ ctx.lineCap="round";
+ ctx.shadowBlur=25;
+ ctx.shadowColor="#00eaff";
+ ctx.stroke();
+ ctx.shadowBlur=0;
+
+ let p=blade[blade.length-1];
+ ctx.font="30px Arial";
+ ctx.fillText("🔪",p.x,p.y);
+}
+
+function loop(now){
+ if(!playing)return;
+ let dt=Math.min((now-lastTime)/16.67,2);
+ lastTime=now;
+ time-=dt/60;
+
+ background();
+
+ if(now-lastSpawn>Math.max(350,850-score*1.5)){
+  spawn();
+  if(Math.random()<.3)spawn();
+  lastSpawn=now;
+ }
+
+ updateFruits(dt);
+ updateParticles(dt);
+ drawBlade();
+
+ document.getElementById("score").textContent="SCORE: "+score;
+ document.getElementById("lives").textContent="❤️".repeat(Math.max(0,lives));
+ document.getElementById("timer").textContent="TIME: "+Math.ceil(time);
+
+ if(blade.length>0)blade.shift();
+
+ if(lives<=0||time<=0){
+  endGame();return;
+ }
+ requestAnimationFrame(loop);
+}
+
+function endGame(){
+ playing=false;
+ pointerDown=false;
+ highScore=Math.max(highScore,score);
+ menu.style.display="flex";
+ menu.innerHTML=`
+ <h1>GAME OVER!</h1>
+ <h2>🏆 SCORE: ${score}</h2>
+ <h3>BEST SCORE: ${highScore}</h3>
+ <p>YOU SURVIVED THE FRUIT CHAOS!</p>
+ <button onclick="startGame()">PLAY AGAIN</button>
+ <div class="credit">MADE BY PARTH SHIVDE</div>
+ `;
+}
+
+function move(e){
+ let r=canvas.getBoundingClientRect();
+ let x=(e.clientX-r.left)*W/r.width;
+ let y=(e.clientY-r.top)*H/r.height;
+ if(pointerDown&&playing){
+  blade.push({x,y});
+  if(blade.length>9)blade.shift();
+ }else blade=[];
+}
+
+canvas.addEventListener("pointerdown",e=>{
+ pointerDown=true;
+ blade=[];
+ move(e);
+});
+canvas.addEventListener("pointermove",move);
+window.addEventListener("pointerup",()=>{
+ pointerDown=false;
+});
+
+</script>
+</body>
+</html>
